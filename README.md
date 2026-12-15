@@ -86,10 +86,3 @@ Plain HTML, CSS, and JavaScript in a single file. No build step and no dependenc
 - Import and export of the sent log
 - Per-company notes
 
-## Disclaimer
-
-This project is not affiliated with or endorsed by LinkedIn. Use it in line with LinkedIn's terms of service and send messages manually.
-
-## License
-
-MIT# Referral-Desk
