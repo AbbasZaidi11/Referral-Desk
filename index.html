@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Referral desk</title>
+<style>
+:root{
+  --bg:#edf0f3; --panel:#ffffff; --ink:#19212b; --muted:#5d6a78; --line:#d5dbe2; --soft:#f3f5f8;
+  --cold:#2f5bd8; --warm:#2b7a55; --skip:#8a4b4b; --amber:#8a5d0c; --amber-bg:#fbf1dc;
+  --on-fill:#ffffff;
+}
+@media (prefers-color-scheme: dark){
+  :root{
+    --bg:#12171d; --panel:#1a2129; --ink:#e7ecf1; --muted:#9aa7b5; --line:#2c3642; --soft:#222b35;
+    --cold:#7f9cff; --warm:#5fc496; --skip:#d38d8d; --amber:#e2b25a; --amber-bg:#2e2615;
+    --on-fill:#0f141a;
+  }
+}
+*{box-sizing:border-box}
+html,body{margin:0}
+body{
+  background:var(--bg); color:var(--ink);
+  font:15px/1.5 "Avenir Next","Segoe UI",system-ui,-apple-system,sans-serif;
+  padding:24px 20px 80px;
+  padding-top:max(24px, env(safe-area-inset-top, 0px));
+  padding-bottom:max(80px, calc(env(safe-area-inset-bottom, 0px) + 80px));
+}
+h1{font-size:26px;letter-spacing:-.01em;margin:0 0 2px}
+h2{font-size:15px;margin:0 0 10px}
+.sub{color:var(--muted);margin:0 0 20px;max-width:60ch}
+.layout{display:grid;grid-template-columns:340px minmax(0,1fr);gap:20px;align-items:start;max-width:1180px;margin:0 auto}
+header{max-width:1180px;margin:0 auto}
+.side{display:grid;gap:14px;position:sticky;top:16px;max-height:calc(100vh - 32px);overflow:auto;padding-right:2px}
+@media (max-width:880px){
+  body{padding-left:14px;padding-right:14px}
+  .layout{grid-template-columns:1fr}
+  .side{display:contents}
+  #openCard{order:1} .results{order:2} #dataCard{order:3} #tplCard{order:4} #bkCard{order:5}
+  .layout.nodata #dataCard{order:0}
+  input[type=text],input[type=number],textarea{font-size:16px}
+  .seg button{padding:12px 6px}
+  .btn{padding:10px 14px}
+  .tab{padding:8px 14px}
+}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:14px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 3px}
+label:first-of-type{margin-top:0}
+input[type=text],input[type=number],textarea{
+  width:100%;font:inherit;color:var(--ink);background:var(--soft);
+  border:1px solid var(--line);border-radius:7px;padding:8px 10px;
+}
+textarea{resize:vertical;line-height:1.45}
+input:focus-visible,textarea:focus-visible,button:focus-visible,summary:focus-visible{outline:2px solid var(--cold);outline-offset:2px}
+button{font:inherit;cursor:pointer}
+.btn{background:var(--soft);color:var(--ink);border:1px solid var(--line);border-radius:7px;padding:7px 12px}
+.btn:hover{border-color:var(--muted)}
+.btn.primary{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.small{font-size:13px;color:var(--muted)}
+.stats{margin-top:10px;font-size:13px;color:var(--muted)}
+.stats b{color:var(--ink);font-weight:600}
+details summary{cursor:pointer;font-weight:600;font-size:15px}
+details[open] summary{margin-bottom:10px}
+.vars{font-size:12.5px;color:var(--muted);margin:6px 0 0}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:12.5px}
+
+/* results */
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.tab{background:transparent;border:1px solid var(--line);color:var(--muted);border-radius:999px;padding:5px 13px}
+.tab[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab .n{opacity:.75;margin-left:4px}
+.row{
+  background:var(--panel);border:1px solid var(--line);border-left:4px solid var(--line);
+  border-radius:10px;padding:12px 14px;margin-bottom:10px;
+}
+.row.replied{border-left-color:var(--warm)}
+.row.new{border-left-color:var(--cold)}
+.row.waiting{border-left-color:var(--amber)}
+.row.ignored,.row.skipped{border-left-color:var(--muted)}
+.row.done{opacity:.6}
+.who{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:flex-start}
+.name{font-weight:600}
+.name a{color:inherit;text-decoration:none;border-bottom:1px solid var(--line)}
+.name a:hover{border-bottom-color:var(--ink)}
+.pos{color:var(--muted);font-size:13.5px}
+.status{font-size:13px;margin-top:4px}
+.status.replied{color:var(--warm)} .status.new{color:var(--cold)}
+.status.waiting{color:var(--amber)} .status.ignored,.status.skipped{color:var(--muted)}
+.sentflag{display:inline-block;margin-left:8px;font-size:12.5px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:0 8px}
+.seg{display:flex;gap:6px;margin-top:10px}
+.seg button{
+  flex:1;padding:8px 6px;border-radius:8px;background:transparent;font-weight:600;
+  border:1.5px solid currentColor;
+}
+.seg .cold{color:var(--cold)} .seg .warm{color:var(--warm)} .seg .skip{color:var(--skip)}
+.seg button.on{background:currentColor}
+.seg button.on span{color:var(--on-fill)}
+.draft{margin-top:12px;border-top:1px dashed var(--line);padding-top:12px}
+.draft-head{font-size:13px;color:var(--muted);margin-bottom:6px}
+.draft-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.warn{background:var(--amber-bg);color:var(--amber);border-radius:7px;padding:6px 10px;font-size:13px;margin-top:8px}
+.empty{background:var(--panel);border:1px dashed var(--line);border-radius:10px;padding:28px 22px;color:var(--muted)}
+.empty h2{color:var(--ink);font-size:17px}
+#toast{
+  position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--ink);color:var(--bg);
+  padding:9px 14px;border-radius:9px;font-size:14px;display:none;gap:12px;align-items:center;z-index:9;max-width:90vw
+}
+#toast button{background:transparent;border:0;color:inherit;text-decoration:underline;padding:0}
+@media (prefers-reduced-motion:no-preference){ .row{transition:opacity .15s} }
+</style>
+</head>
+<body>
+<header>
+  <h1>Referral desk</h1>
+  <p class="sub">Type a company and see who you know there, with the right message ready for each person. Everything stays in this browser. Nothing is sent anywhere, and you press send yourself on LinkedIn.</p>
+</header>
+
+<div class="layout" id="layout">
+  <aside class="side">
+    <section class="card" id="dataCard">
+      <h2>Your LinkedIn data</h2>
+      <input type="file" id="files" accept=".csv" multiple>
+      <p class="small" style="margin:8px 0 0">Select <b>Connections.csv</b> and <b>messages.csv</b> from your LinkedIn export together.</p>
+      <div class="stats" id="stats"></div>
+      <div id="meBox" style="display:none">
+        <label for="me">Your name as it appears in messages</label>
+        <input type="text" id="me">
+        <button class="btn" id="recalc" style="margin-top:8px">Recalculate</button>
+      </div>
+      <label for="wait" style="margin-top:12px">Count as ignored after (days without reply)</label>
+      <input type="number" id="wait" min="1" max="120" value="14">
+    </section>
+
+    <section class="card" id="openCard">
+      <h2>This opening</h2>
+      <label for="company">Company (add aliases with commas)</label>
+      <input type="text" id="company" list="companies" placeholder="Atlassian" autocomplete="off">
+      <datalist id="companies"></datalist>
+      <label for="role">Role title</label>
+      <input type="text" id="role" placeholder="Software Engineer, Backend">
+      <label for="link">Job link</label>
+      <input type="text" id="link" placeholder="https://...">
+      <label for="jobid">Job ID</label>
+      <input type="text" id="jobid" placeholder="Filled from the link when possible">
+    </section>
+
+    <section class="card" id="tplCard">
+      <details>
+        <summary>Message templates</summary>
+        <label for="tplCold">Cold: never messaged</label>
+        <textarea id="tplCold" rows="9"></textarea>
+        <label for="tplWarm">Warm: they replied before</label>
+        <textarea id="tplWarm" rows="9"></textarea>
+        <p class="vars">Fill-ins: <code>{first_name}</code> <code>{company}</code> <code>{role}</code> <code>{job_link}</code> <code>{job_id}</code> <code>{job_id_text}</code> <code>{their_position}</code></p>
+        <p class="vars">Variation: <code>{option one|option two}</code> picks one at random for each person.</p>
+        <button class="btn" id="resetTpl" style="margin-top:10px">Reset to defaults</button>
+      </details>
+    </section>
+
+    <section class="card" id="bkCard">
+      <details>
+        <summary>Backup and move to another device</summary>
+        <p class="small">Your people, skips, sent log and templates live in this browser only. To use another device, download a backup here, send the file to that device, and restore it there.</p>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="btn" id="backup">Download backup</button>
+          <button class="btn" id="logcsv">Sent log (CSV)</button>
+          <button class="btn" id="restoreBtn">Restore backup</button>
+        </div>
+        <input type="file" id="restoreFile" accept=".json" style="display:none">
+      </details>
+    </section>
+  </aside>
+
+  <section class="results">
+    <div class="tabs" id="tabs"></div>
+    <div id="list"></div>
+  </section>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(function(){
+'use strict';
+var LS='referral-desk.v1';
+var DEFAULT_COLD =
+"Hi {first_name}, {hope you're doing well|hope your week is going well}.\n\n"+
+"I'm [Your name], a [your role] at [your company]. I saw the {role} opening at {company} ({job_link}) {job_id_text} and it lines up well with my experience.\n\n"+
+"Would you be open to referring me, or pointing me to the right person? Happy to share my resume. Thanks!";
+var DEFAULT_WARM =
+"Hi {first_name}, {good to reconnect|hope you've been well}!\n\n"+
+"{company} has an opening for {role} ({job_link}) {job_id_text}. It's a strong fit for my background, and I'd really appreciate a referral if you're comfortable with it. Happy to send my resume again.\n\n"+
+"Thanks a lot!";
+
+var state = {
+  people:[], templates:{cold:DEFAULT_COLD, warm:DEFAULT_WARM}, skip:{}, log:[],
+  waitDays:14, opening:{company:'',role:'',jobId:'',link:''}, loadedAt:null, me:'', matched:0, msgCount:0
+};
+var ui = {tab:'ready'};
+var drafts = {};
+var cnCache = null;
+var lastLoad = {conn:null, msgs:null};
+
+function $(s){return document.querySelector(s);}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+
+/* ---------- storage ---------- */
+function load(){
+  try{
+    var raw=localStorage.getItem(LS);
+    if(raw){ var s=JSON.parse(raw); for(var k in s){ state[k]=s[k]; } }
+  }catch(e){}
+}
+function save(){
+  try{ localStorage.setItem(LS, JSON.stringify(state)); }
+  catch(e){ toast('Could not save in this browser. Download a backup to be safe.'); }
+}
+
+/* ---------- csv ---------- */
+function parseCSV(text){
+  text=text.replace(/^\uFEFF/,'');
+  var rows=[], row=[], f='', q=false, i, c;
+  for(i=0;i<text.length;i++){
+    c=text[i];
+    if(q){
+      if(c==='"'){ if(text[i+1]==='"'){ f+='"'; i++; } else { q=false; } }
+      else { f+=c; }
+    }else{
+      if(c==='"'){ q=true; }
+      else if(c===','){ row.push(f); f=''; }
+      else if(c==='\n'){ row.push(f); rows.push(row); row=[]; f=''; }
+      else if(c==='\r'){ }
+      else { f+=c; }
+    }
+  }
+  if(f.length||row.length){ row.push(f); rows.push(row); }
+  return rows;
+}
+function toObjects(rows){
+  var h=-1, kind='', i;
+  for(i=0;i<Math.min(rows.length,15);i++){
+    var low=rows[i].map(function(x){return x.trim().toLowerCase();});
+    if(low.indexOf('first name')>-1 && low.indexOf('url')>-1){ h=i; kind='conn'; break; }
+    if(low.indexOf('conversation id')>-1){ h=i; kind='msgs'; break; }
+  }
+  if(h<0) return null;
+  var keys=rows[h].map(function(x){return x.trim().toLowerCase();});
+  var out=[];
+  for(i=h+1;i<rows.length;i++){
+    var r=rows[i]; if(r.length<2) continue;
+    var o={}; for(var j=0;j<keys.length;j++){ o[keys[j]]=r[j]||''; }
+    out.push(o);
+  }
+  return {kind:kind, rows:out};
+}
+function readFile(file){
+  return new Promise(function(res,rej){ var r=new FileReader(); r.onload=function(){res(r.result);}; r.onerror=rej; r.readAsText(file); });
+}
+
+/* ---------- normalisers ---------- */
+function normUrl(u){ return (u||'').trim().toLowerCase().replace(/^https?:\/\/(www\.)?/,'').replace(/[?#].*$/,'').replace(/\/+$/,''); }
+function normName(s){ return (s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9 ]/g,' ').replace(/\s+/g,' ').trim(); }
+var LEGAL={inc:1,llc:1,ltd:1,limited:1,pvt:1,private:1,corp:1,corporation:1,co:1,gmbh:1,plc:1};
+function normCompany(s){
+  var t=(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/&/g,' and ').replace(/[^a-z0-9 ]/g,' ');
+  return t.split(/\s+/).filter(function(w){return w && !LEGAL[w];}).join(' ');
+}
+function parseDate(s){
+  if(!s) return 0;
+  var d=Date.parse(s.trim().replace(' UTC','Z').replace(' ','T'));
+  if(isNaN(d)) d=Date.parse(s);
+  return isNaN(d)?0:d;
+}
+
+/* ---------- classify ---------- */
+function buildPeople(conn, msgs, meOverride){
+  var people=[], byUrl={}, byName={};
+  conn.forEach(function(r){
+    var url=r['url']||''; var k=normUrl(url); if(!k) return;
+    var first=(r['first name']||'').trim(), last=(r['last name']||'').trim();
+    var p={u:url, k:k, n:(first+' '+last).trim(), f:first.split(/\s+/)[0]||'', c:(r['company']||'').trim(), p:(r['position']||'').trim(), o:parseDate(r['connected on']), s:0, l:0, t:0, lt:0};
+    people.push(p); byUrl[k]=p;
+    var nn=normName(p.n); if(nn){ (byName[nn]=byName[nn]||[]).push(p); }
+  });
+  var matched={}, msgCount=0, me='';
+  if(msgs && msgs.length){
+    var counts={}, urlCounts={};
+    msgs.forEach(function(m){
+      var f=normName(m['from']); if(f) counts[f]=(counts[f]||0)+1;
+      var u=normUrl(m['sender profile url']); if(u) urlCounts[u]=(urlCounts[u]||0)+1;
+    });
+    var best=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];})[0]||'';
+    var myName=meOverride?normName(meOverride):best;
+    var myUrl=Object.keys(urlCounts).sort(function(a,b){return urlCounts[b]-urlCounts[a];})[0]||'';
+    if(meOverride){ myUrl=''; }
+    me=meOverride||(msgs.filter(function(m){return normName(m['from'])===best;})[0]||{})['from']||'';
+    var uniq=function(nn){ var a=byName[nn]; return (a && a.length===1)?a[0]:null; };
+    var bump=function(p,isMine,when){
+      if(!p) return; matched[p.k]=1;
+      if(isMine){ p.s++; if(when>p.l) p.l=when; } else { p.t++; if(when>p.lt) p.lt=when; }
+    };
+    msgs.forEach(function(m){
+      var when=parseDate(m['date']); msgCount++;
+      var fromN=normName(m['from']), fromU=normUrl(m['sender profile url']);
+      var mine=(fromN===myName) || (myUrl && fromU===myUrl);
+      if(mine){
+        var seen={};
+        (m['recipient profile urls']||'').split(/[,;\s]+/).forEach(function(u){
+          var p=byUrl[normUrl(u)]; if(p && !seen[p.k]){ seen[p.k]=1; bump(p,true,when); }
+        });
+        (m['to']||'').split(/[;,]/).forEach(function(nm){
+          var nn=normName(nm); if(!nn || nn===myName) return;
+          var p=uniq(nn); if(p && !seen[p.k]){ seen[p.k]=1; bump(p,true,when); }
+        });
+      }else{
+        var p2=byUrl[fromU] || uniq(fromN);
+        bump(p2,false,when);
+      }
+    });
+  }
+  return {people:people, matched:Object.keys(matched).length, msgCount:msgCount, me:me};
+}
+
+function applyLoad(meOverride){
+  var res=buildPeople(lastLoad.conn||[], lastLoad.msgs, meOverride);
+  state.people=res.people; state.matched=res.matched; state.msgCount=res.msgCount; state.me=res.me;
+  state.loadedAt=Date.now(); cnCache=null; drafts={};
+  save(); render();
+}
+
+/* ---------- status ---------- */
+function logIndex(){
+  var idx={};
+  state.log.forEach(function(e){
+    var x=idx[e.k]||(idx[e.k]={last:0, jobs:{}});
+    var t=Date.parse(e.at)||0; if(t>x.last) x.last=t;
+    if(!x.jobs[e.jk] || t>x.jobs[e.jk]) x.jobs[e.jk]=t;
+  });
+  return idx;
+}
+function statusOf(p, lidx){
+  if(state.skip[p.k]) return 'skipped';
+  if(p.t>0) return 'replied';
+  var lg=lidx[p.k]; var last=Math.max(p.l||0, lg?lg.last:0);
+  if(last){ var days=(Date.now()-last)/864e5; return days>=state.waitDays?'ignored':'waiting'; }
+  return 'new';
+}
+function ago(ms){
+  var d=Math.floor((Date.now()-ms)/864e5);
+  if(d<1) return 'today'; if(d===1) return 'yesterday'; if(d<60) return d+' days ago';
+  var m=Math.round(d/30); if(m<24) return m+' months ago';
+  return Math.round(d/365)+' years ago';
+}
+function jobKey(){
+  var o=state.opening;
+  return (normCompany(o.company.split(',')[0])+'|'+(o.jobId||o.link||o.role)).toLowerCase();
+}
+
+/* ---------- message building ---------- */
+function spin(s){
+  var prev;
+  do{
+    prev=s;
+    s=s.replace(/\{([^{}|]*\|[^{}]*)\}/g,function(m,inner){ var o=inner.split('|'); return o[Math.floor(Math.random()*o.length)]; });
+  }while(s!==prev);
+  return s;
+}
+function makeMessage(type,p){
+  var o=state.opening, tpl=state.templates[type]||'';
+  var vars={
+    first_name:p.f||p.n, company:o.company.split(',')[0].trim(), role:o.role.trim(),
+    job_link:o.link.trim(), job_id:o.jobId.trim(), job_id_text:o.jobId.trim()?('Job ID: '+o.jobId.trim()):'',
+    their_position:p.p
+  };
+  var s=tpl.replace(/\{([a-z_]+)\}/g,function(m,k){ return (k in vars)?vars[k]:m; });
+  s=spin(s);
+  s=s.replace(/\(\s*\)/g,'').replace(/[ \t]+([,.;!?)])/g,'$1').replace(/[ \t]{2,}/g,' ').replace(/[ \t]+\n/g,'\n').trim();
+  return s;
+}
+function missingFields(type){
+  var o=state.opening, t=state.templates[type]||'', m=[];
+  if(t.indexOf('{role}')>-1 && !o.role.trim()) m.push('role title');
+  if(t.indexOf('{job_link}')>-1 && !o.link.trim()) m.push('job link');
+  if(t.indexOf('{company}')>-1 && !o.company.trim()) m.push('company');
+  return m;
+}
+function copyText(text){
+  function fallback(){
+    var ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    var ok=false; try{ ok=document.execCommand('copy'); }catch(e){}
+    document.body.removeChild(ta); return ok;
+  }
+  if(navigator.clipboard && navigator.clipboard.writeText){
+    return navigator.clipboard.writeText(text).then(function(){return true;}, function(){return fallback();});
+  }
+  return Promise.resolve(fallback());
+}
+
+/* ---------- toast ---------- */
+var toastTimer=null;
+function toast(msg, undoFn){
+  var t=$('#toast'); t.innerHTML='<span>'+esc(msg)+'</span>';
+  if(undoFn){ var b=document.createElement('button'); b.textContent='Undo'; b.onclick=function(){ undoFn(); t.style.display='none'; }; t.appendChild(b); }
+  t.style.display='flex'; clearTimeout(toastTimer); toastTimer=setTimeout(function(){ t.style.display='none'; }, undoFn?6000:2500);
+}
+
+/* ---------- render ---------- */
+function ensureCache(){
+  if(cnCache && cnCache.length===state.people.length) return;
+  cnCache=state.people.map(function(p){ return ' '+normCompany(p.c)+' '; });
+}
+function renderData(){
+  var st=$('#stats');
+  $('#layout').classList.toggle('nodata', !state.people.length);
+  if(!state.people.length){ st.innerHTML=''; $('#meBox').style.display='none'; return; }
+  st.innerHTML='<b>'+state.people.length.toLocaleString()+'</b> connections'+
+    (state.msgCount?(' · <b>'+state.matched.toLocaleString()+'</b> have message history'):' · no messages file loaded, so everyone shows as not messaged')+
+    '<br>Loaded '+ago(state.loadedAt||Date.now());
+  if(lastLoad.msgs){ $('#meBox').style.display='block'; $('#me').value=state.me||''; }
+  else { $('#meBox').style.display='none'; }
+  var counts={}; state.people.forEach(function(p){ var c=p.c; if(c) counts[c]=(counts[c]||0)+1; });
+  var top=Object.keys(counts).sort(function(a,b){return counts[b]-counts[a];}).slice(0,600);
+  $('#companies').innerHTML=top.map(function(c){return '<option value="'+esc(c)+'">';}).join('');
+}
+function emptyBox(title, body){ return '<div class="empty"><h2>'+esc(title)+'</h2><div>'+body+'</div></div>'; }
+
+function statusLine(it){
+  var p=it.p;
+  switch(it.st){
+    case 'replied': return 'Replied'+(p.lt?(' · last reply '+ago(p.lt)):'')+' · use the warm message';
+    case 'new': return 'Not messaged yet · use the cold message';
+    case 'waiting': return 'Messaged '+ago(it.last)+' · still within your wait window';
+    case 'ignored': return 'No reply since you messaged '+ago(it.last);
+    case 'skipped': return 'Skipped';
+  }
+  return '';
+}
+function rowHTML(it){
+  var p=it.p, i=it.i, d=drafts[i];
+  var sug = it.st==='replied'?'warm' : it.st==='new'?'cold' : it.st==='ignored'?'skip' : '';
+  var onCold=(d?d.type==='cold':sug==='cold'), onWarm=(d?d.type==='warm':sug==='warm'), onSkip=(!d && (sug==='skip'||it.st==='skipped'));
+  var h='<div class="row '+it.st+(it.sentHere?' done':'')+'" data-row="'+i+'">';
+  h+='<div class="who"><div><div class="name"><a href="'+esc(p.u)+'" target="_blank" rel="noopener">'+esc(p.n)+'</a>';
+  if(it.sentHere) h+='<span class="sentflag">Sent for this opening · '+ago(it.sentHere)+'</span>';
+  h+='</div><div class="pos">'+esc(p.p||'No position listed')+(p.c?(' at '+esc(p.c)):'')+'</div>';
+  h+='<div class="status '+it.st+'">'+esc(statusLine(it))+'</div></div></div>';
+  h+='<div class="seg">';
+  h+='<button class="cold'+(onCold?' on':'')+'" data-act="cold" data-i="'+i+'"><span>Cold</span></button>';
+  h+='<button class="warm'+(onWarm?' on':'')+'" data-act="warm" data-i="'+i+'"><span>Warm</span></button>';
+  h+= it.st==='skipped'
+    ? '<button class="skip on" data-act="unskip" data-i="'+i+'"><span>Unskip</span></button>'
+    : '<button class="skip'+(onSkip?' on':'')+'" data-act="skip" data-i="'+i+'"><span>Skip</span></button>';
+  h+='</div>';
+  if(d){
+    var miss=missingFields(d.type);
+    h+='<div class="draft"><div class="draft-head">'+(d.type==='cold'?'Cold':'Warm')+' message · copied, and their profile opened in a new tab. Paste it there and send.</div>';
+    h+='<textarea rows="8" data-draft="'+i+'" aria-label="Message to '+esc(p.n)+'">'+esc(d.text)+'</textarea>';
+    if(miss.length) h+='<div class="warn">Your template uses the '+esc(miss.join(' and '))+' but it is empty in "This opening".</div>';
+    h+='<div class="draft-actions"><button class="btn primary" data-act="sent" data-i="'+i+'">I sent it</button>'+
+       '<button class="btn" data-act="copy" data-i="'+i+'">Copy again</button>'+
+       '<button class="btn" data-act="shuffle" data-i="'+i+'">Reword</button>'+
+       '<button class="btn" data-act="cancel" data-i="'+i+'">Cancel</button></div></div>';
+  }
+  return h+'</div>';
+}
+function renderResults(){
+  var listEl=$('#list'), tabsEl=$('#tabs');
+  if(!state.people.length){
+    tabsEl.innerHTML='';
+    listEl.innerHTML=emptyBox('Load your LinkedIn export to start','On LinkedIn open Settings, then Data privacy, then Get a copy of your data. Choose the larger archive with Connections and Messages. When the email arrives, unzip it and select <b>Connections.csv</b> and <b>messages.csv</b> under "Your LinkedIn data".');
+    return;
+  }
+  var targets=state.opening.company.split(',').map(normCompany).filter(Boolean);
+  if(!targets.length){ tabsEl.innerHTML=''; listEl.innerHTML=emptyBox('Enter a company','Type the company from the job post under "This opening". You will see everyone you know there.'); return; }
+  ensureCache();
+  var lidx=logIndex(), jk=jobKey();
+  var groups={ready:[],waiting:[],ignored:[],skipped:[]};
+  state.people.forEach(function(p,i){
+    var cn=cnCache[i], hit=false;
+    for(var t=0;t<targets.length;t++){ if(cn.indexOf(' '+targets[t]+' ')>-1){ hit=true; break; } }
+    if(!hit) return;
+    var st=statusOf(p,lidx), lg=lidx[p.k];
+    var it={p:p,i:i,st:st,last:Math.max(p.l||0,lg?lg.last:0),sentHere:(lg&&lg.jobs[jk])||0};
+    var g=(st==='replied'||st==='new')?'ready':st;
+    groups[g].push(it);
+  });
+  var order=[['ready','Ready'],['waiting','Waiting'],['ignored','Ignored'],['skipped','Skipped']];
+  tabsEl.innerHTML=order.map(function(o){
+    return '<button class="tab" data-tab="'+o[0]+'" aria-pressed="'+(ui.tab===o[0])+'">'+o[1]+'<span class="n">'+groups[o[0]].length+'</span></button>';
+  }).join('');
+  var items=groups[ui.tab];
+  items.sort(function(a,b){
+    if(!!a.sentHere!==!!b.sentHere) return a.sentHere?1:-1;
+    if(a.st!==b.st) return a.st==='replied'?-1:1;
+    return (b.p.lt||b.p.o||0)-(a.p.lt||a.p.o||0);
+  });
+  if(!items.length){
+    var total=groups.ready.length+groups.waiting.length+groups.ignored.length+groups.skipped.length;
+    listEl.innerHTML= total ? emptyBox('Nothing in this tab','Check the other tabs for this company.')
+      : emptyBox('No connections found at this company','Try an alias, separated by commas. For example: Amazon, AWS, Amazon Web Services.');
+    return;
+  }
+  listEl.innerHTML=items.map(rowHTML).join('');
+}
+function render(){ renderData(); renderResults(); }
+
+/* ---------- events ---------- */
+$('#list').addEventListener('click', function(e){
+  var b=e.target.closest('[data-act]'); if(!b) return;
+  var i=+b.getAttribute('data-i'), act=b.getAttribute('data-act'), p=state.people[i];
+  if(!p) return;
+  if(act==='cold' || act==='warm'){
+    if(!drafts[i] || drafts[i].type!==act) drafts[i]={type:act, text:makeMessage(act,p)};
+    copyText(drafts[i].text).then(function(ok){ toast(ok?'Message copied':'Copy failed. Select the text and copy it manually.'); });
+    window.open(p.u,'_blank','noopener');
+    renderResults();
+  }else if(act==='copy'){
+    var ta=document.querySelector('[data-draft="'+i+'"]');
+    if(ta) copyText(ta.value).then(function(ok){ toast(ok?'Copied':'Copy failed'); });
+  }else if(act==='shuffle'){
+    if(drafts[i]){ drafts[i].text=makeMessage(drafts[i].type,p); renderResults(); }
+  }else if(act==='cancel'){
+    delete drafts[i]; renderResults();
+  }else if(act==='sent'){
+    var d=drafts[i]; var o=state.opening;
+    state.log.push({k:p.k, name:p.n, company:o.company, role:o.role, jobId:o.jobId, link:o.link, type:d?d.type:'', jk:jobKey(), at:new Date().toISOString()});
+    delete drafts[i]; save(); toast('Logged as sent to '+p.n); renderResults();
+  }else if(act==='skip'){
+    state.skip[p.k]=true; delete drafts[i]; save(); renderResults();
+    toast(p.n+' skipped', function(){ delete state.skip[p.k]; save(); renderResults(); });
+  }else if(act==='unskip'){
+    delete state.skip[p.k]; save(); renderResults();
+  }
+});
+$('#list').addEventListener('input', function(e){
+  var i=e.target.getAttribute && e.target.getAttribute('data-draft');
+  if(i!==null && i!==undefined && drafts[i]) drafts[i].text=e.target.value;
+});
+$('#tabs').addEventListener('click', function(e){
+  var b=e.target.closest('[data-tab]'); if(!b) return;
+  ui.tab=b.getAttribute('data-tab'); renderResults();
+});
+
+var debounce=null;
+function onOpeningInput(){
+  var o=state.opening;
+  o.company=$('#company').value; o.role=$('#role').value; o.link=$('#link').value; o.jobId=$('#jobid').value;
+  clearTimeout(debounce);
+  debounce=setTimeout(function(){ drafts={}; save(); renderResults(); }, 200);
+}
+['#company','#role','#jobid'].forEach(function(s){ $(s).addEventListener('input', onOpeningInput); });
+$('#link').addEventListener('input', function(){
+  var v=$('#link').value.trim();
+  try{
+    var u=new URL(v);
+    if(/linkedin\.com$/.test(u.hostname.replace(/^www\./,'')) && /\/jobs\/view\//.test(u.pathname)){
+      var clean=u.origin+u.pathname; if(clean!==v){ $('#link').value=clean; }
+    }
+  }catch(e){}
+  if(!$('#jobid').value.trim()){
+    var m=$('#link').value.match(/(?:jobs\/view\/(?:[^\/?#]*-)?|currentJobId=|jobId=|job[_-]?id=|\/jobs?\/|requisition\/?)(\d{5,})/i);
+    if(m) $('#jobid').value=m[1];
+  }
+  onOpeningInput();
+});
+
+$('#wait').addEventListener('input', function(){
+  var v=parseInt($('#wait').value,10); if(v>0){ state.waitDays=v; save(); renderResults(); }
+});
+$('#tplCold').addEventListener('input', function(){ state.templates.cold=$('#tplCold').value; save(); });
+$('#tplWarm').addEventListener('input', function(){ state.templates.warm=$('#tplWarm').value; save(); });
+$('#resetTpl').addEventListener('click', function(){
+  state.templates={cold:DEFAULT_COLD, warm:DEFAULT_WARM};
+  $('#tplCold').value=DEFAULT_COLD; $('#tplWarm').value=DEFAULT_WARM; save(); toast('Templates reset');
+});
+
+$('#files').addEventListener('change', function(e){
+  var files=Array.prototype.slice.call(e.target.files||[]);
+  if(!files.length) return;
+  Promise.all(files.map(readFile)).then(function(texts){
+    var conn=null, msgs=null;
+    texts.forEach(function(t){
+      var r=toObjects(parseCSV(t)); if(!r) return;
+      if(r.kind==='conn') conn=r.rows; else if(r.kind==='msgs') msgs=r.rows;
+    });
+    if(!conn){ toast('No Connections.csv found in the selected files'); return; }
+    lastLoad={conn:conn, msgs:msgs};
+    applyLoad('');
+    toast('Loaded '+conn.length.toLocaleString()+' connections');
+  }).catch(function(){ toast('Could not read those files'); });
+});
+$('#recalc').addEventListener('click', function(){ applyLoad($('#me').value.trim()); toast('Recalculated'); });
+
+/* backup */
+function download(name, text, type){
+  var a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([text],{type:type||'text/plain'})); a.download=name;
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+}
+$('#backup').addEventListener('click', function(){
+  download('referral-desk-backup.json', JSON.stringify({templates:state.templates, skip:state.skip, log:state.log, waitDays:state.waitDays, opening:state.opening, people:state.people, me:state.me, matched:state.matched, msgCount:state.msgCount, loadedAt:state.loadedAt}), 'application/json');
+});
+$('#logcsv').addEventListener('click', function(){
+  var cell=function(v){ return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'; };
+  var lines=['sent_at,name,company,role,job_id,job_link,type'];
+  state.log.forEach(function(e){ lines.push([e.at,e.name,e.company,e.role,e.jobId,e.link,e.type].map(cell).join(',')); });
+  download('referral-sent-log.csv', lines.join('\n'), 'text/csv');
+});
+$('#restoreBtn').addEventListener('click', function(){ $('#restoreFile').click(); });
+$('#restoreFile').addEventListener('change', function(e){
+  var f=e.target.files[0]; if(!f) return;
+  readFile(f).then(function(t){
+    var s=JSON.parse(t); for(var k in s){ state[k]=s[k]; }
+    cnCache=null; drafts={}; save(); init(); toast('Backup restored');
+  }).catch(function(){ toast('That file is not a valid backup'); });
+});
+
+function init(){
+  $('#company').value=state.opening.company||''; $('#role').value=state.opening.role||'';
+  $('#link').value=state.opening.link||''; $('#jobid').value=state.opening.jobId||'';
+  $('#tplCold').value=state.templates.cold; $('#tplWarm').value=state.templates.warm;
+  $('#wait').value=state.waitDays; render();
+}
+load(); init();
+})();
+</script>
+</body>
+</html>

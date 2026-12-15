@@ -1,0 +1,7 @@
+# LinkedIn exports contain personal data. Never commit them.
+Connections.csv
+messages.csv
+*.csv
+referral-desk-backup.json
+referral-sent-log.csv
+.DS_Store
